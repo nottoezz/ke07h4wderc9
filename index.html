@@ -51,7 +51,7 @@ h1{font-weight:600;font-size:clamp(26px,5vw,42px);line-height:1.1;margin:0 0 .5e
 <main>
   <canvas id="c" width="80" height="100" aria-label="A pixel art bouquet of flowers"></canvas>
   <div class="below">
-    <div id="wait" hidden><span class="big">not yet, baba ♥</span><span id="count">--:--:--</span><span class="small">opens at midnight on 8 december</span></div>
+    <div id="wait" hidden><span class="big">not yet, baba ♥</span><span id="count">--:--:--</span></div>
     <form id="lock" autocomplete="off" style="position:relative;z-index:7" hidden><label for="pw">what's our day?</label><div class="row"><input id="pw" inputmode="numeric" placeholder="dd/mm/yyyy" aria-describedby="err" autofocus><button id="go" type="submit">open</button></div><p id="err" aria-live="polite"></p></form>
     <div id="hint" class="gone"><span class="big" id="hintBig"></span><span class="small">tap to open</span></div>
     <div id="msg" aria-live="polite"><h1 id="m0"></h1><p id="m1"></p><p id="m2"></p><p id="m3" class="sign"></p></div>
