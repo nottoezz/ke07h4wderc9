@@ -35,6 +35,10 @@ h1{font-weight:600;font-size:clamp(26px,5vw,42px);line-height:1.1;margin:0 0 .5e
 #pw:focus{outline:none;border-color:var(--rose)}
 #go{font:inherit;font-size:18px;color:#fff;background:var(--rose);border:0;padding:0 16px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 #9c3b52}
 #go:active{transform:translateY(2px);box-shadow:0 1px 0 #9c3b52}
+#wait{display:flex;flex-direction:column;align-items:center;gap:10px}
+#wait .big{font-weight:600;font-size:clamp(20px,3.6vw,28px)}
+#wait .small{font-size:16px;color:var(--soft)}
+#count{font-size:clamp(28px,6vw,44px);color:var(--rose);font-variant-numeric:tabular-nums;letter-spacing:.04em}
 #err{font-size:15px;color:var(--rose);min-height:1.4em;margin:0}
 .shake{animation:shake .35s steps(6)}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
@@ -47,7 +51,8 @@ h1{font-weight:600;font-size:clamp(26px,5vw,42px);line-height:1.1;margin:0 0 .5e
 <main>
   <canvas id="c" width="80" height="100" aria-label="A pixel art bouquet of flowers"></canvas>
   <div class="below">
-    <form id="lock" autocomplete="off" style="position:relative;z-index:7"><label for="pw">what's our day?</label><div class="row"><input id="pw" inputmode="numeric" placeholder="dd/mm/yyyy" aria-describedby="err" autofocus><button id="go" type="submit">open</button></div><p id="err" aria-live="polite"></p></form>
+    <div id="wait" hidden><span class="big">not yet, baba ♥</span><span id="count">--:--:--</span><span class="small">opens at midnight on 8 december</span></div>
+    <form id="lock" autocomplete="off" style="position:relative;z-index:7" hidden><label for="pw">what's our day?</label><div class="row"><input id="pw" inputmode="numeric" placeholder="dd/mm/yyyy" aria-describedby="err" autofocus><button id="go" type="submit">open</button></div><p id="err" aria-live="polite"></p></form>
     <div id="hint" class="gone"><span class="big" id="hintBig"></span><span class="small">tap to open</span></div>
     <div id="msg" aria-live="polite"><h1 id="m0"></h1><p id="m1"></p><p id="m2"></p><p id="m3" class="sign"></p></div>
   </div>
@@ -339,7 +344,7 @@ async function unseal(pass){
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(SEALED.i)},key,unb(SEALED.c))));
 }
 lock.addEventListener('submit',async e=>{
-  e.preventDefault();if(!pw.value.trim())return;
+  e.preventDefault();if(!pw.value.trim()||OPENS-nowMs()>0)return;
   err.textContent='';
   try{
     const m=await unseal(pw.value);
@@ -352,6 +357,24 @@ lock.addEventListener('submit',async e=>{
     lock.classList.remove('shake');void lock.offsetWidth;lock.classList.add('shake');pw.select();
   }
 });
+/* only opens from midnight 8 Dec 2026, UTC+2; time taken from the server when it can be */
+const OPENS=Date.parse('2026-12-08T00:00:00+02:00');
+let skew=0;
+const nowMs=()=>Date.now()+skew;
+const wait=$('wait'),count=$('count');
+function gate(){
+  const left=OPENS-nowMs();
+  if(left<=0){wait.hidden=true;if(lock.hidden&&hint.classList.contains('gone')&&openT===null){lock.hidden=false;pw.focus()}return true}
+  wait.hidden=false;lock.hidden=true;
+  const s=Math.ceil(left/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),z=n=>String(n).padStart(2,'0');
+  count.textContent=(d?d+'d ':'')+z(h)+':'+z(m)+':'+z(s%60);
+  return false;
+}
+(async()=>{
+  try{const r=await fetch(location.href,{method:'HEAD',cache:'no-store'}),d=Date.parse(r.headers.get('date'));if(d)skew=d-Date.now()}catch(_){}
+  gate();const iv=setInterval(()=>{if(gate())clearInterval(iv)},1000);
+})();
+gate();
 openBtn.addEventListener('click',open);
 again.addEventListener('click',e=>{e.stopPropagation();reset()});
 again.addEventListener('pointerdown',e=>e.stopPropagation());
